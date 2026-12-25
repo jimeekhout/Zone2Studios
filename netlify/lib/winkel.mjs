@@ -10,6 +10,7 @@ export const BEWAARDAGEN = 30; // zo lang blijft een posterbestand bewaard
 const env = k => process.env[k]?.trim() || '';
 export class Fout extends Error { constructor(m, code = 400) { super(m); this.code = code } }
 
+const demoAan = () => ['aan', 'ja', 'on', 'yes', 'true', '1'].includes(env('DEMO').toLowerCase().replace(/[^a-z0-9]/g, ''));
 /* Test en echt mogen nooit door elkaar lopen: beide sleutels moeten van dezelfde soort zijn */
 export function modus() {
   const m = env('MOLLIE_API_KEY'), p = env('PRODIGI_API_KEY');
@@ -17,14 +18,14 @@ export function modus() {
   if (m.startsWith('test_') && p.startsWith('sandbox_')) return 'test';
   if (m.startsWith('live_') && p.startsWith('live_')) return 'live';
   // Demo: nagemaakte betaling, geen drukker. Kan nooit samen met een echte sleutel
-  if (env('DEMO').toLowerCase() === 'aan' && !m.startsWith('live_') && !p.startsWith('live_')) return 'demo';
+  if (demoAan() && !m.startsWith('live_') && !p.startsWith('live_')) return 'demo';
   return null;
 }
 /* Zegt welke instelling nog mist, zonder ooit een waarde te tonen */
 export function ontbreekt() {
   if (modus()) return [];
   const m = env('MOLLIE_API_KEY'), p = env('PRODIGI_API_KEY'), uit = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'].filter(k => !env(k)).map(k => `${k} ontbreekt`);
-  if (!m && !p) uit.push(...(!env('DEMO') ? ['DEMO ontbreekt'] : env('DEMO').toLowerCase() !== 'aan' ? ['DEMO moet de waarde aan hebben'] : []));
+  if (!m && !p) uit.push(...(!env('DEMO') ? ['DEMO ontbreekt'] : !demoAan() ? ['DEMO moet de waarde aan hebben'] : []));
   else if (!(m && p && (m.startsWith('live_') === p.startsWith('live_')))) uit.push('MOLLIE_API_KEY en PRODIGI_API_KEY horen niet bij elkaar');
   return uit;
 }
