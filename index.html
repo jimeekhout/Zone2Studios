@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Routeposter maken</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6.0.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6.0.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@6.0.0/600.css">
+<style>
+:root{color-scheme:light;--ink:#1D2321;--soft:#5A625E;--line:#CFD4D0;--wall:#C6CBC7;--red:#B53A24}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);background:var(--wall);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh}
+#stage{position:sticky;top:0;height:100vh;display:grid;place-items:center;overflow:hidden}
+#poster{position:relative;box-shadow:0 2px 3px #0003,0 18px 40px #0003}
+#map{position:absolute;transform-origin:0 0}
+#text{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#msg{position:absolute;left:16px;right:16px;bottom:16px;margin:auto;max-width:520px;padding:10px 14px;background:#fff;border-radius:6px}
+#msg:empty{display:none}
+aside{background:#fff;padding:24px;display:grid;gap:26px;align-content:start}
+h1{font:600 32px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
+legend{font-weight:500;font-size:17px;padding:0;margin-bottom:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+input:not([type=checkbox],[type=range],[type=color],[type=file]),select{font:16px Barlow,sans-serif;color:var(--ink);height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:32px;font-size:16px;color:var(--ink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);margin:0}
+input[type=range]{accent-color:var(--red);width:100%;height:32px;margin:0}
+input[type=color]{width:100%;height:44px;padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.drop{display:grid;place-items:center;text-align:center;padding:18px;border:2px dashed var(--red);border-radius:8px;color:var(--ink);font-size:16px;cursor:pointer}
+.drop b{font-weight:500;color:var(--red)}
+.drop:focus-within,.over .drop{background:#F8E6E1}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.styles button{font:16px Barlow,sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 6px 8px;cursor:pointer}
+.styles button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.styles svg{display:block;width:100%;height:56px;border-radius:4px;margin-bottom:6px}
+.btn{font:500 17px Barlow,sans-serif;height:50px;border:0;border-radius:8px;background:var(--red);color:#fff;cursor:pointer}
+.btn[disabled]{background:var(--soft);cursor:progress}
+.link{font:500 15px Barlow,sans-serif;justify-self:start;border:0;background:none;color:var(--red);padding:8px 0;cursor:pointer;text-decoration:underline}
+:focus-visible{outline:3px solid #2B6CB0;outline-offset:2px}
+small,.note{font-size:14px;color:var(--soft);margin:0}
+.note.err{color:#A3180A;font-weight:500}
+@media(max-width:860px){main{display:block}#stage{height:62vh;z-index:1;background:var(--wall)}aside{position:relative}}
+</style>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="Voorbeeld van de poster">
+  <div id="poster"><div id="map"></div><canvas id="text" role="img" aria-label="Tekst op de poster"></canvas></div>
+  <p id="msg" aria-live="polite"></p>
+</section>
+<aside>
+  <h1>Maak je routeposter</h1>
+  <fieldset>
+    <legend>Route</legend>
+    <label class="drop"><span><b>Kies een GPX-bestand</b> of sleep het hierheen</span><input id="gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" aria-describedby="fileinfo"></label>
+    <p id="fileinfo" class="note" aria-live="polite"></p>
+    <button id="fit" class="link" type="button">Route weer in het midden zetten</button>
+  </fieldset>
+  <fieldset>
+    <legend>Stijl</legend>
+    <div class="styles" id="styles"></div>
+    <div class="two">
+      <label>Kleur van de route<input id="color" type="color"></label>
+      <label>Dikte van de route<input id="width" type="range" min="4" max="24" step="1" value="11"></label>
+    </div>
+    <div class="two">
+      <label class="chk"><input id="l-water" type="checkbox" checked>Water</label>
+      <label class="chk"><input id="l-green" type="checkbox" checked>Groen</label>
+      <label class="chk"><input id="l-small" type="checkbox" checked>Kleine straten</label>
+      <label class="chk"><input id="l-build" type="checkbox">Gebouwen</label>
+      <label class="chk"><input id="l-rail" type="checkbox">Spoor</label>
+      <label class="chk"><input id="l-dots" type="checkbox" checked>Start en finish</label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Tekst</legend>
+    <label>Titel<input id="title" maxlength="60"></label>
+    <label>Regel eronder<input id="sub" maxlength="90"></label>
+    <div class="two">
+      <label>Afstand in km<input id="dist" inputmode="decimal"></label>
+      <label>Tijd (u:mm:ss)<input id="time" placeholder="3:42:11"></label>
+      <label>Hoogtemeters<input id="gain" inputmode="numeric"></label>
+      <label>Tempo<select id="pace"><option value="run">min per km</option><option value="ride">km per uur</option><option value="no">Niet tonen</option></select></label>
+    </div>
+    <small>Laat een veld leeg om het niet op de poster te zetten.</small>
+  </fieldset>
+  <fieldset>
+    <legend>Formaat</legend>
+    <div class="two">
+      <label>Maat<select id="size"><option value="300x400">30 × 40 cm</option><option value="297x420">A3</option><option value="500x700">50 × 70 cm</option></select></label>
+      <label>Richting<select id="dir"><option value="p">Staand</option><option value="l">Liggend</option></select></label>
+    </div>
+    <label class="chk"><input id="bleed" type="checkbox">3 mm afloop rondom voor de drukker</label>
+    <button id="save" class="btn" type="button">Drukbestand opslaan (PNG, 300 dpi)</button>
+    <p id="saveinfo" class="note" aria-live="polite"></p>
+  </fieldset>
+  <small>Kaart: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data van <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Je GPX-bestand blijft op je eigen computer. De kaartserver ziet wel welk gebied je bekijkt.</small>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script>
+{
+/* Instellingen: pas hier de kaartbron en de stijlen aan */
+const TILES='https://tiles.openfreemap.org/planet';
+const STYLES={
+  Papier:{paper:'#F4F0E6',land:'#EAE4D5',green:'#CBD3B4',water:'#A9C3CB',small:'#FFFFFF',big:'#FFFFFF',build:'#DDD5C3',rail:'#BDB4A0',ink:'#26302E',route:'#C8442B'},
+  Nacht:{paper:'#14202B',land:'#1B2A37',green:'#21392F',water:'#0C141C',small:'#30434F',big:'#4C6473',build:'#233543',rail:'#3B4F5D',ink:'#F1EEE4',route:'#FFB627'},
+  'Zwart-wit':{paper:'#FFFFFF',land:'#FFFFFF',green:'#F0F0F0',water:'#D3D3D3',small:'#C9C9C9',big:'#8E8E8E',build:'#E6E6E6',rail:'#B5B5B5',ink:'#111111',route:'#111111'}
+};
+/* Alles op de poster is getekend in eenheden waarbij de korte zijde 1800 is */
+const SHORT=1800,M=90,DPI=300;
+const $=i=>document.getElementById(i);
+let look='Papier',track=null,map,k=1,fileName='route';
+
+/* ---------- GPX ---------- */
+const rad=d=>d*Math.PI/180;
+function metres(a,b){const h=Math.sin(rad(b[1]-a[1])/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(rad(b[0]-a[0])/2)**2;return 12742017.6*Math.asin(Math.min(1,Math.sqrt(h)))}
+function parseGpx(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml'),all=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+  if(doc.getElementsByTagName('parsererror').length||!all(doc,'gpx').length)throw Error('Dit is geen geldig GPX-bestand.');
+  let groups=all(doc,'trkseg').map(s=>all(s,'trkpt'));
+  if(!groups.some(g=>g.length>1))groups=all(doc,'rte').map(r=>all(r,'rtept'));
+  const segs=groups.map(g=>g.map(p=>{
+    const kid=t=>[...p.children].find(c=>c.localName===t)?.textContent.trim(),e=kid('ele'),t=Date.parse(kid('time'));
+    return{c:[parseFloat(p.getAttribute('lon')),parseFloat(p.getAttribute('lat'))],e:e?parseFloat(e):NaN,t}
+  }).filter(p=>Math.abs(p.c[0])<=180&&Math.abs(p.c[1])<=85)).filter(s=>s.length>1);
+  if(!segs.length)throw Error('In dit bestand staat geen route.');
+  let dist=0,gain=0,hasEle=false;
+  for(const s of segs){
+    for(let i=1;i<s.length;i++)dist+=metres(s[i-1].c,s[i].c);
+    /* Kleine schommelingen in GPS-hoogte tellen pas mee vanaf 3 meter */
+    const e=s.map(p=>p.e).filter(Number.isFinite);if(!e.length)continue;hasEle=true;
+    let low=e[0];for(const v of e){if(v<low)low=v;else if(v-low>=3){gain+=v-low;low=v}}
+  }
+  const ts=segs.flat().map(p=>p.t).filter(Number.isFinite);
+  const secs=ts.length>1?(ts.at(-1)-ts[0])/1000:0;
+  const head=all(doc,'trk')[0]||all(doc,'rte')[0],kid=t=>head&&[...head.children].find(c=>c.localName===t)?.textContent.trim()||'';
+  return{lines:segs.map(s=>s.map(p=>p.c)),dist:dist/1000,gain:hasEle?Math.round(gain):null,secs:secs>0?secs:null,date:ts.length?new Date(ts[0]):null,name:kid('name'),ride:/cycl|bik|ride|fiets/i.test(kid('type'))};
+}
+const nl=(n,d)=>n.toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(s%60)}`:`${m}:${p(s%60)}`};
+const seconds=t=>/^\d+(:[0-5]?\d){1,2}$/.test(t.trim())?t.trim().split(':').reduce((a,b)=>a*60+ +b,0):0;
+const km=()=>parseFloat($('dist').value.replace(',','.'))||0;
+function useTrack(t){
+  track=t;
+  $('title').value=(t.name||'Mijn route').slice(0,60);
+  $('sub').value=t.sub??(t.date?t.date.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'');
+  $('dist').value=nl(t.dist,1);
+  $('time').value=t.secs?clock(t.secs):'';
+  $('gain').value=t.gain??'';
+  $('pace').value=t.ride?'ride':'run';
+}
+async function openFile(f){
+  if(!f)return;
+  const info=$('fileinfo');info.className='note';
+  try{
+    const t=parseGpx(await f.text());useTrack(t);
+    fileName=f.name.replace(/\.gpx$/i,'');
+    info.textContent=`${f.name} geladen.${t.secs?' De tijd is van start tot finish, met pauzes erbij.':' Er staan geen tijden in, vul die zelf in.'}`;
+    refresh();fit();
+  }catch(e){info.className='note err';info.textContent=e.message}
+}
+
+/* ---------- Kaartstijl ---------- */
+function mapStyle(){
+  const c=STYLES[look],on=i=>$(i).checked,W=(a,b,d)=>['interpolate',['exponential',1.4],['zoom'],10,a,13,b,16,d];
+  const line=(id,filter,color,width,cap='round')=>({id,type:'line',source:'osm','source-layer':'transportation',filter,layout:{'line-cap':cap,'line-join':'round'},paint:{'line-color':color,'line-width':width}});
+  const cls=(...v)=>['all',['!=',['get','brunnel'],'tunnel'],['match',['get','class'],v,true,false]];
+  const layers=[{id:'land',type:'background',paint:{'background-color':c.land}}];
+  const add=(ok,...l)=>ok&&layers.push(...l);
+  add(on('l-green'),{id:'green',type:'fill',source:'osm','source-layer':'landcover',filter:['match',['get','class'],['wood','grass'],true,false],paint:{'fill-color':c.green}});
+  add(on('l-water'),
+    {id:'river',type:'line',source:'osm','source-layer':'waterway',filter:['!=',['get','brunnel'],'tunnel'],paint:{'line-color':c.water,'line-width':W(1,2.5,8)}},
+    {id:'water',type:'fill',source:'osm','source-layer':'water',filter:['!=',['get','brunnel'],'tunnel'],paint:{'fill-color':c.water}});
+  add(on('l-build'),{id:'build',type:'fill',source:'osm','source-layer':'building',minzoom:12,paint:{'fill-color':c.build}});
+  add(on('l-rail'),line('rail',cls('rail'),c.rail,W(1.6,2,4),'butt'));
+  add(on('l-small'),
+    line('path',cls('path','track','service'),c.small,W(0,1.5,4)),
+    line('small',cls('minor'),c.small,W(1.5,3,11)));
+  add(true,
+    line('mid',cls('secondary','tertiary'),c.big,W(2,5,16)),
+    line('big',cls('motorway','trunk','primary'),c.big,W(3,8,22)),
+    {id:'halo',type:'line',source:'route',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c.land,'line-width':+$('width').value*1.7}},
+    {id:'route',type:'line',source:'route',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':$('color').value,'line-width':+$('width').value}});
+  const r=+$('width').value;
+  add(on('l-dots'),{id:'dots',type:'circle',source:'route',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':r*1.25,'circle-color':['match',['get','k'],'start',c.paper,$('color').value],'circle-stroke-color':['match',['get','k'],'start',$('color').value,c.paper],'circle-stroke-width':r*.55}});
+  const F=(type,coordinates,p={})=>({type:'Feature',properties:p,geometry:{type,coordinates}}),L=track.lines;
+  return{version:8,sources:{osm:{type:'vector',url:TILES},route:{type:'geojson',tolerance:.1,data:{type:'FeatureCollection',features:[...L.map(l=>F('LineString',l)),F('Point',L[0][0],{k:'start'}),F('Point',L.at(-1).at(-1),{k:'finish'})]}}},layers};
+}
+
+/* ---------- Poster ---------- */
+function layout(){
+  let[w,h]=$('size').value.split('x').map(Number);const u=SHORT/w,wide=$('dir').value==='l';
+  if(wide)[w,h]=[h,w];
+  const W=Math.round(w*u),H=Math.round(h*u);
+  return{u,wide,mmW:w,mmH:h,W,H,mw:W-2*M,mh:H-M-(wide?330:520)};
+}
+function stats(){
+  const s=seconds($('time').value),d=km(),p=$('pace').value,out=[];
+  if(d)out.push([$('dist').value.trim()+' km','Afstand']);
+  if(s)out.push([$('time').value.trim(),'Tijd']);
+  if(s&&d&&p==='run')out.push([clock(s/d)+' /km','Tempo']);
+  if(s&&d&&p==='ride')out.push([nl(d/s*3600,1)+' km/u','Gemiddeld']);
+  if($('gain').value.trim())out.push([$('gain').value.trim()+' m','Hoogtemeters']);
+  return out;
+}
+function drawText(ctx,l){
+  const c=STYLES[look],big='600 {}px "Barlow Condensed",sans-serif',st=stats();
+  const font=(f,s)=>ctx.font=f.replace('{}',s);
+  ctx.fillStyle=c.ink;ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  const fitted=(text,size,max,f,x,y)=>{font(f,size);const w=ctx.measureText(text).width;if(w>max)font(f,size*max/w);ctx.fillText(text,x,y)};
+  const top=M+l.mh,left=l.wide?l.mw*.47:l.mw;
+  fitted($('title').value,l.wide?130:150,left,big,M,top+(l.wide?135:160));
+  fitted($('sub').value,48,left,'400 {}px Barlow,sans-serif',M,top+(l.wide?205:232));
+  if(st.length){
+    const x0=l.wide?M+l.mw*.52:M,room=l.wide?l.mw*.48:l.mw,y=top+(l.wide?135:362),gap=60;
+    /* Kolommen krijgen de breedte van hun tekst en verkleinen samen als het niet past */
+    const cols=st.map(([v,n])=>{font(big,84);const a=ctx.measureText(v).width;font('400 {}px Barlow,sans-serif',34);return Math.max(a,ctx.measureText(n).width)});
+    const sum=cols.reduce((a,b)=>a+b,0),f=Math.min(1,(room-gap*(st.length-1))/sum);
+    const step=st.length>1?Math.min((room-sum*f)/(st.length-1),160):0;let x=x0;
+    st.forEach(([v,n],i)=>{font(big,84*f);ctx.fillText(v,x,y);font('400 {}px Barlow,sans-serif',34*f);ctx.fillText(n,x,y+52);x+=cols[i]*f+step});
+  }
+  font('400 {}px Barlow,sans-serif',18);ctx.textAlign='right';
+  ctx.fillText('© OpenStreetMap  © OpenMapTiles  OpenFreeMap',M+l.mw,l.H-46);
+}
+function refresh(){
+  const l=layout(),box=$('stage').getBoundingClientRect(),dpr=devicePixelRatio||1,p=$('poster').style;
+  k=Math.min((box.width-48)/l.W,(box.height-48)/l.H);
+  p.width=l.W*k+'px';p.height=l.H*k+'px';p.background=STYLES[look].paper;
+  const m=$('map').style,size=l.mw+'x'+l.mh,moved=$('map').dataset.size!==size;
+  m.width=l.mw+'px';m.height=l.mh+'px';m.left=m.top=M*k+'px';m.transform=`scale(${k})`;$('map').dataset.size=size;
+  const cv=$('text');cv.width=l.W*k*dpr;cv.height=l.H*k*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(k*dpr,k*dpr);drawText(ctx,l);
+  cv.setAttribute('aria-label',[$('title').value,$('sub').value,...stats().map(s=>s[1]+' '+s[0])].filter(Boolean).join(', '));
+  if(!map)return;
+  map.setPixelRatio(k*dpr);
+  if(moved){map.resize();fit()}
+  map.setStyle(mapStyle(),{diff:true});
+}
+function fit(){
+  if(!map)return;
+  const b=new maplibregl.LngLatBounds();track.lines.flat().forEach(c=>b.extend(c));
+  const l=layout();map.fitBounds(b,{padding:Math.min(l.mw,l.mh)*.1,maxZoom:16.5,duration:0});
+}
+
+/* ---------- Drukbestand: de kaart wordt in blokken op volle scherpte getekend ---------- */
+const idle=m=>new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('De kaartserver reageert te langzaam. Probeer het later opnieuw.')),90000);m.once('idle',()=>{clearTimeout(t);ok()})});
+async function render(progress){
+  const l=layout(),pad=$('bleed').checked?3:0,px=mm=>Math.round(mm/25.4*DPI),s=px(l.mmW)/l.W,b=px(pad);
+  const out=document.createElement('canvas');out.width=px(l.mmW)+2*b;out.height=px(l.mmH)+2*b;
+  const ctx=out.getContext('2d');if(!ctx)throw Error('Dit formaat is te groot voor deze browser. Gebruik Chrome op een computer.');
+  ctx.fillStyle=STYLES[look].paper;ctx.fillRect(0,0,out.width,out.height);
+  ctx.setTransform(s,0,0,s,b,b);
+  const block=Math.floor(1800/s),edge=8,full=block+2*edge,holder=document.createElement('div');
+  holder.style.cssText=`position:fixed;left:-9999px;top:0;width:${full}px;height:${full}px`;document.body.append(holder);
+  const z=map.getZoom(),world=512*2**z,mid=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter());
+  const at=(x,y)=>new maplibregl.MercatorCoordinate(mid.x+(x-l.mw/2)/world,mid.y+(y-l.mh/2)/world).toLngLat();
+  let failed=0,m;
+  try{
+    const jobs=[];for(let y=0;y<l.mh;y+=block)for(let x=0;x<l.mw;x+=block)jobs.push([x,y]);
+    m=new maplibregl.Map({container:holder,style:mapStyle(),center:at(jobs[0][0]+block/2,jobs[0][1]+block/2),zoom:z,minZoom:0,pixelRatio:s,interactive:false,attributionControl:false,fadeDuration:0,renderWorldCopies:true,canvasContextAttributes:{preserveDrawingBuffer:true,antialias:true}});
+    m.on('error',()=>failed++);
+    for(let i=0;i<jobs.length;i++){
+      const[x,y]=jobs[i];progress(i,jobs.length);
+      if(i)m.jumpTo({center:at(x+block/2,y+block/2)});
+      await idle(m);
+      if(failed)throw Error('Een deel van de kaart kon niet laden. Er is niets opgeslagen, probeer het opnieuw.');
+      ctx.save();ctx.beginPath();ctx.rect(M,M,l.mw,l.mh);ctx.clip();
+      ctx.drawImage(m.getCanvas(),M+x-edge,M+y-edge,full,full);ctx.restore();
+    }
+  }finally{m?.remove();holder.remove()}
+  drawText(ctx,l);
+  const blob=await new Promise(r=>out.toBlob(r,'image/png'));
+  if(!blob)throw Error('Dit formaat is te groot voor deze browser. Gebruik Chrome op een computer.');
+  return{blob:await withDpi(blob),w:out.width,h:out.height};
+}
+/* Zet 300 dpi in het PNG-bestand, zodat de drukker de juiste maat ziet */
+async function withDpi(blob){
+  const d=new Uint8Array(21),v=new DataView(d.buffer),ppm=Math.round(DPI/.0254);
+  v.setUint32(0,9);d.set([112,72,89,115],4);v.setUint32(8,ppm);v.setUint32(12,ppm);d[16]=1;
+  let crc=-1;for(let i=4;i<17;i++){crc^=d[i];for(let j=0;j<8;j++)crc=crc>>>1^(crc&1?0xEDB88320:0)}
+  v.setUint32(17,~crc>>>0);
+  return new Blob([blob.slice(0,33),d,blob.slice(33)],{type:'image/png'});
+}
+$('save').onclick=async()=>{
+  const b=$('save'),info=$('saveinfo');
+  if(!map){info.className='note err';info.textContent='Opslaan kan pas als de kaart zichtbaar is.';return}
+  b.disabled=true;info.className='note';
+  try{
+    const r=await render((i,n)=>info.textContent=`Kaart tekenen: deel ${i+1} van ${n}`);
+    const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);
+    a.download=`${fileName}-${$('size').value}-${$('dir').value==='l'?'liggend':'staand'}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    info.textContent=`Opgeslagen: ${r.w} × ${r.h} pixels, ${nl(r.blob.size/1e6,1)} MB.`;
+  }catch(e){info.className='note err';info.textContent=e.message}
+  b.disabled=false;
+};
+
+/* ---------- Bediening ---------- */
+$('styles').innerHTML=Object.entries(STYLES).map(([n,c])=>`<button type="button" aria-pressed="${n===look}" data-n="${n}"><svg viewBox="0 0 90 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="90" height="56" fill="${c.land}"/><path d="M-5 44Q30 20 95 36" fill="none" stroke="${c.water}" stroke-width="13"/><path d="M20-5V60M62-5V60M-5 16H95" stroke="${c.big}" stroke-width="3"/><path d="M12 46L20 16H62L74 48" fill="none" stroke="${c.route}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>${n}</button>`).join('');
+$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;look=b.dataset.n;$('color').value=STYLES[look].route;for(const x of $('styles').children)x.setAttribute('aria-pressed',x===b);refresh()};
+for(const i of['color','width','l-water','l-green','l-small','l-build','l-rail','l-dots','title','sub','dist','time','gain','pace','size','dir'])$(i).addEventListener('input',refresh);
+$('fit').onclick=fit;
+$('gpx').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');openFile(e.dataTransfer.files[0])});
+let timer;addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(refresh,120)});
+
+/* Voorbeeldroute over de Rotterdamse bruggen */
+const demo=[[4.479251,51.922509],[4.479224,51.92229],[4.481747,51.92268],[4.482582,51.921695],[4.482863,51.921767],[4.483159,51.921463],[4.485829,51.922027],[4.487099,51.921145],[4.488152,51.921349],[4.488964,51.920533],[4.489306,51.920701],[4.490743,51.920015],[4.492349,51.919877],[4.492958,51.919557],[4.49381,51.918179],[4.494323,51.918224],[4.496955,51.915863],[4.498464,51.914563],[4.496998,51.913498],[4.496894,51.913298],[4.498494,51.91223],[4.498369,51.91201],[4.49654,51.910981],[4.493535,51.908358],[4.492966,51.90858],[4.492178,51.908551],[4.490121,51.907555],[4.48303,51.910432],[4.482433,51.911554],[4.479657,51.910467],[4.47821,51.91026],[4.47873,51.90907],[4.477889,51.908607],[4.472482,51.907422],[4.472299,51.907092],[4.470637,51.906229],[4.470398,51.905433],[4.469686,51.904961],[4.46995,51.903814],[4.468603,51.903517],[4.468589,51.90319],[4.467653,51.903396],[4.466988,51.904495],[4.466804,51.905541],[4.465503,51.908293],[4.464385,51.91004],[4.463837,51.910235],[4.463547,51.910692],[4.463502,51.911484],[4.466756,51.912557],[4.469228,51.91402],[4.469612,51.913777],[4.470797,51.913908],[4.471611,51.913658],[4.471519,51.914015],[4.471868,51.91427],[4.478551,51.91604],[4.477604,51.917369],[4.478924,51.917638],[4.478586,51.918265],[4.479355,51.918404],[4.479694,51.918829],[4.47964,51.920244],[4.479156,51.921298],[4.479611,51.921479],[4.479251,51.922509]];
+let len=0;for(let i=1;i<demo.length;i++)len+=metres(demo[i-1],demo[i]);
+useTrack({lines:[demo],dist:len/1000,gain:null,secs:3130,date:null,name:'Rondje bruggen',sub:'Rotterdam'});
+$('fileinfo').textContent='Je ziet nu een voorbeeldroute met een verzonnen tijd.';
+$('color').value=STYLES[look].route;
+refresh();
+document.fonts.ready.then(()=>Promise.all(['600 20px "Barlow Condensed"','400 20px Barlow','500 20px Barlow'].map(f=>document.fonts.load(f)))).then(refresh,()=>{});
+if(window.maplibregl){
+  try{
+    map=new maplibregl.Map({container:'map',style:mapStyle(),center:[4.48,51.913],zoom:13,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:0,maxZoom:18});
+    map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
+    let bad=false;map.on('movestart',()=>bad=false);
+    map.on('error',()=>{bad=true;$('msg').textContent='De kaart laadt niet helemaal. Controleer je internetverbinding.'});
+    map.on('idle',()=>{if(!bad)$('msg').textContent=''});
+    refresh();fit();
+  }catch(e){
+    map=null;
+    const t=document.createElement('canvas'),gl=t.getContext('webgl2')||t.getContext('webgl');
+    $('msg').textContent=gl?'De kaart kon niet starten. Foutmelding: '+String(e.message||e).slice(0,200)
+      :self!==top?'Deze voorvertoning kan geen kaart tekenen. Download het bestand en open het in Chrome.'
+      :'WebGL staat uit in deze browser. Zet in Chrome bij Instellingen > Systeem grafische versnelling aan en start Chrome opnieuw.';
+  }
+}else $('msg').textContent='De kaart kon niet laden. Controleer je internetverbinding en open de pagina opnieuw.';
+}
+</script>
+</body>
+</html>
