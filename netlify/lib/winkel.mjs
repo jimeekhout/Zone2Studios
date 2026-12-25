@@ -20,6 +20,14 @@ export function modus() {
   if (env('DEMO').toLowerCase() === 'aan' && !m.startsWith('live_') && !p.startsWith('live_')) return 'demo';
   return null;
 }
+/* Zegt welke instelling nog mist, zonder ooit een waarde te tonen */
+export function ontbreekt() {
+  if (modus()) return [];
+  const m = env('MOLLIE_API_KEY'), p = env('PRODIGI_API_KEY'), uit = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'].filter(k => !env(k)).map(k => `${k} ontbreekt`);
+  if (!m && !p) uit.push(...(!env('DEMO') ? ['DEMO ontbreekt'] : env('DEMO').toLowerCase() !== 'aan' ? ['DEMO moet de waarde aan hebben'] : []));
+  else if (!(m && p && (m.startsWith('live_') === p.startsWith('live_')))) uit.push('MOLLIE_API_KEY en PRODIGI_API_KEY horen niet bij elkaar');
+  return uit;
+}
 export function eisOpen() { const m = modus(); if (!m) throw new Fout('Bestellen is nog niet open.', 503); return m }
 
 export const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
