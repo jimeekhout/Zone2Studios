@@ -1,6 +1,6 @@
 import { eisOpen, Fout, json, lees, nieuweRij, PRIJZEN, uploadLink, veilig } from '../lib/winkel.mjs';
 export default veilig(async req => {
-  const test = eisOpen() === 'test', b = await lees(req);
+  const test = eisOpen() !== 'live', b = await lees(req);
   const tekst = (v, max, melding) => { v = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : ''; if (!v || v.length > max) throw new Fout(melding); return v };
   if (!Object.hasOwn(PRIJZEN, b.maat)) throw new Fout('Kies een maat.');
   if (!['print', 'digitaal'].includes(b.soort)) throw new Fout('Kies een print of een digitaal bestand.');

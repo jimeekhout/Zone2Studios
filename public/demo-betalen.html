@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Demobetaling | Zone2Studios</title>
+<link rel="icon" href="beeld/icoon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6.0.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6.0.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@6.0.0/600.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:#1D49C6;color:#fff;font:20px/1.5 Barlow,system-ui,sans-serif;padding:24px clamp(20px,5vw,72px);display:flex;flex-direction:column}
+.logo{font:600 30px/1 "Barlow Condensed",Barlow,sans-serif;color:inherit;text-decoration:none}
+main{margin:auto 0;padding:48px 0;max-width:720px}
+h1{font:600 clamp(44px,8vw,88px)/.98 "Barlow Condensed",Barlow,sans-serif;margin:0 0 20px;text-wrap:balance}
+p{margin:0 0 14px}
+.go{font:500 20px Barlow,sans-serif;display:inline-flex;align-items:center;min-height:56px;padding:0 28px;margin-top:14px;border:0;border-radius:4px;background:#FFB8CC;color:#101F52;text-decoration:none;cursor:pointer}
+.go:hover{background:#fff}.go[disabled]{opacity:.6}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+[hidden]{display:none!important}
+.go+.go{margin-left:12px;background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}.go+.go:hover{background:#ffffff22}
+@media(max-width:560px){.go{width:100%;justify-content:center}.go+.go{margin-left:0}}
+</style>
+</head>
+<body>
+<a class="logo" href="./">Zone2Studios</a>
+<main>
+  <h1>Dit is een nagemaakte betaalpagina</h1>
+  <p>Straks staat hier de betaalpagina van Mollie. Kies wat de klant doet.</p>
+  <button class="go" type="button" data-betaald="1">De klant betaalt</button><button class="go" type="button">De klant annuleert</button>
+  <p id="info" aria-live="polite"></p>
+</main>
+<script>
+{
+const q=new URLSearchParams(location.search),id=q.get('b'),token=q.get('t'),knoppen=[...document.querySelectorAll('button')];
+for(const k of knoppen)k.onclick=async()=>{
+  knoppen.forEach(x=>x.disabled=true);
+  try{const r=await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,token,betaald:!!k.dataset.betaald})}),d=await r.json();if(!r.ok)throw Error(d.fout);location.replace('bedankt.html'+location.search)}
+  catch(e){document.getElementById('info').textContent=e.message||'Dat lukte niet. Probeer het opnieuw.';knoppen.forEach(x=>x.disabled=false)}
+};
+}
+</script>
+</body>
+</html>

@@ -22,3 +22,7 @@ Website en editor voor routeposters, met bestellen via Mollie en drukken via Pro
 
 Bestellen gaat alleen open als Mollie en Prodigi allebei een testsleutel hebben, of allebei een `live_`-sleutel.
 Zet sleutels nooit in deze repository.
+
+## Demomodus
+Zet `DEMO` op `aan` in Netlify om bestellen te testen met alleen Supabase. De betaling is dan nagemaakt en er gaat niets naar de drukker.
+De demo stopt vanzelf zodra de sleutels van Mollie en Prodigi zijn ingevuld. Iedereen kan zolang gratis downloaden, dus deel de link dan niet.

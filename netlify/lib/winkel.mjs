@@ -16,6 +16,8 @@ export function modus() {
   if (!env('SUPABASE_URL') || !env('SUPABASE_SECRET_KEY')) return null;
   if (m.startsWith('test_') && p.startsWith('sandbox_')) return 'test';
   if (m.startsWith('live_') && p.startsWith('live_')) return 'live';
+  // Demo: nagemaakte betaling, geen drukker. Kan nooit samen met een echte sleutel
+  if (env('DEMO').toLowerCase() === 'aan' && !m.startsWith('live_') && !p.startsWith('live_')) return 'demo';
   return null;
 }
 export function eisOpen() { const m = modus(); if (!m) throw new Fout('Bestellen is nog niet open.', 503); return m }
@@ -77,6 +79,10 @@ export async function controleerBestand(b) {
 const mollie = async (pad, body) => (await vraag('Mollie', 'https://api.mollie.com/v2' + pad, { method: body ? 'POST' : 'GET', headers: { ...J, Authorization: `Bearer ${env('MOLLIE_API_KEY')}` }, body: body && JSON.stringify(body) })).json();
 export const paginaLink = (b, origin) => `${origin}/bedankt.html?b=${b.id}&t=${b.token}`;
 export async function startBetaling(b, origin) {
+  if (modus() === 'demo') {
+    await wijzig(`id=eq.${b.id}&status=in.(nieuw,wacht,geannuleerd)`, { status: 'wacht', mollie_id: 'demo' });
+    return paginaLink(b, origin).replace('/bedankt.html', '/demo-betalen.html');
+  }
   const p = await mollie('/payments', {
     amount: { currency: 'EUR', value: Number(b.bedrag).toFixed(2) },
     description: `Zone2Studios ${b.id.slice(0, 8)}`, locale: 'nl_NL',
@@ -114,15 +120,25 @@ async function mail(aan, onderwerp, tekst) {
 export async function verwerk(betaalId, origin) {
   const p = await mollie(`/payments/${encodeURIComponent(betaalId)}`), id = p.metadata?.bestelling;
   if (!/^[0-9a-f-]{36}$/.test(id || '')) return;
-  let [b] = await rijen(`id=eq.${id}`); if (!b) return;
+  const [b] = await rijen(`id=eq.${id}`); if (!b) return;
   if (['canceled', 'expired', 'failed'].includes(p.status)) { await wijzig(`id=eq.${id}&status=eq.wacht&mollie_id=eq.${encodeURIComponent(p.id)}`, { status: 'geannuleerd' }); return }
   if (p.status !== 'paid') return;
   if (p.amount.currency !== 'EUR' || Number(p.amount.value) !== Number(b.bedrag) || (p.mode === 'test') !== b.test) throw Error(`Betaling ${p.id} past niet bij bestelling ${id}`);
-  await wijzig(`id=eq.${id}&status=in.(nieuw,wacht,geannuleerd)`, { status: 'betaald', mollie_id: p.id });
-  [b] = await rijen(`id=eq.${id}`);
+  await rondAf(id, p.id, origin);
+}
+/* De nagemaakte betaling van de demomodus */
+export async function demoBetaling(b, betaald, origin) {
+  if (modus() !== 'demo' || !b.test || b.mollie_id !== 'demo') throw new Fout('De demomodus staat uit.', 409);
+  if (betaald) await rondAf(b.id, 'demo', origin);
+  else await wijzig(`id=eq.${b.id}&status=eq.wacht`, { status: 'geannuleerd' });
+}
+/* Alles wat na een geslaagde betaling moet gebeuren */
+async function rondAf(id, betaalId, origin) {
+  await wijzig(`id=eq.${id}&status=in.(nieuw,wacht,geannuleerd)`, { status: 'betaald', mollie_id: betaalId });
+  const [b] = await rijen(`id=eq.${id}`);
 
   if (b.soort === 'print' && !b.prodigi_id) {
-    try { const pid = await naarDrukker(b); await wijzig(`id=eq.${id}`, { status: 'bij_drukker', prodigi_id: pid }) }
+    try { const pid = betaalId === 'demo' ? 'demo' : await naarDrukker(b); await wijzig(`id=eq.${id}`, { status: 'bij_drukker', prodigi_id: pid }) }
     catch (e) {
       const eerste = await wijzig(`id=eq.${id}&status=eq.betaald`, { status: 'drukker_fout' });
       if (eerste.length) await mail(env('MAIL_EIGENAAR'), `Actie nodig: bestelling ${id.slice(0, 8)}`, `De klant heeft betaald, maar de drukker nam de bestelling niet aan.\n\nBestelling: ${id}\nMelding: ${e.message}`).catch(console.error);

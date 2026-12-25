@@ -335,7 +335,8 @@ function toonBestelling(){
   for(const s of['print','digitaal'])$('p-'+s).textContent=m?euro(m[s]):'';
   const open=!!(winkel?.modus&&m);
   if(!bezig){$('save').disabled=!open;$('save').textContent=open?`Bestellen en betalen, ${euro(m[soort()])}`:'Bestellen is nog niet open'}
-  $('test').hidden=winkel?.modus!=='test';
+  $('test').hidden=!['test','demo'].includes(winkel?.modus);
+  if(winkel?.modus==='demo')$('test').textContent='Demo: de betaling is nagemaakt en er wordt niets gedrukt. Vul geen echt adres in.';
 }
 for(const r of document.getElementsByName('soort'))r.onchange=()=>{$('akkoord').checked=false;toonBestelling()};
 $('bestel').onsubmit=async e=>{
