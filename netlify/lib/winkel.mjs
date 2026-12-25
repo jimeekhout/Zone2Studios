@@ -43,7 +43,7 @@ export async function lees(req) { try { const b = await req.json(); if (b && typ
 
 async function vraag(naam, url, opties) {
   const r = await fetch(url, { ...opties, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw Error(`${naam} gaf ${r.status}: ${(await r.text()).slice(0, 500)}`);
+  if (!r.ok) throw Object.assign(Error(`${naam} gaf ${r.status}: ${(await r.text()).slice(0, 500)}`), { status: r.status });
   return r;
 }
 
@@ -52,10 +52,15 @@ function sbKop(extra) {
   const k = env('SUPABASE_SECRET_KEY');
   return { apikey: k, ...(k.startsWith('eyJ') && { Authorization: `Bearer ${k}` }), ...extra };
 }
-const sb = (pad, o = {}) => vraag('Supabase', env('SUPABASE_URL').replace(/\/+$/, '') + pad, { ...o, headers: sbKop(o.headers) });
-const J = { 'Content-Type': 'application/json' };
+export const sb = (pad, o = {}) => vraag('Supabase', env('SUPABASE_URL').replace(/\/+$/, '') + pad, { ...o, headers: sbKop(o.headers) });
+export const J = { 'Content-Type': 'application/json' };
 export const rijen = async (filter, o = {}) => (await sb(`/rest/v1/bestellingen?${filter}`, o)).json();
-export const nieuweRij = rij => sb('/rest/v1/bestellingen', { method: 'POST', headers: J, body: JSON.stringify(rij) });
+export async function nieuweRij({ titel, voorbeeld, ...rij }) {
+  const zet = r => sb('/rest/v1/bestellingen', { method: 'POST', headers: J, body: JSON.stringify(r) });
+  try { await zet({ ...rij, titel, voorbeeld }) }
+  // Is supabase-accounts.sql nog niet uitgevoerd, dan moet bestellen gewoon blijven werken
+  catch (e) { if (!/titel|voorbeeld/.test(e.message)) throw e; await zet(rij) }
+}
 /* Geeft de aangepaste rijen terug; leeg betekent dat een ander verzoek je voor was */
 export const wijzig = (filter, velden) => rijen(filter, { method: 'PATCH', headers: { ...J, Prefer: 'return=representation' }, body: JSON.stringify(velden) });
 export const wis = filter => sb(`/rest/v1/bestellingen?${filter}`, { method: 'DELETE' });

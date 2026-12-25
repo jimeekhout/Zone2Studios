@@ -80,6 +80,7 @@ footer{margin-top:clamp(72px,9vw,128px);display:flex;flex-wrap:wrap;justify-cont
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
+<script>/* Komt een inloglink op de homepage uit, stuur hem dan door */if(/[#&](access_token|error_code)=/.test(location.hash))location.replace('account.html'+location.hash)</script>
 </head>
 <body>
 <section class="hero">
@@ -87,7 +88,8 @@ footer{margin-top:clamp(72px,9vw,128px);display:flex;flex-wrap:wrap;justify-cont
     <a class="logo" href="./">Zone2Studios</a>
     <a class="weg" href="#voorbeelden">Voorbeelden</a>
     <a class="weg" href="#zo-werkt-het">Zo werkt het</a>
-    <a href="maken.html">Naar de editor</a>
+    <a class="weg" href="maken.html">Naar de editor</a>
+    <a href="account.html">Mijn bestellingen</a>
   </nav>
   <svg class="kaart" viewBox="332 0 2068 1200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Kaart van Zürich met een fietsroute langs twee meren">
     <image href="beeld/kaart.webp" width="2400" height="1200"/>

@@ -22,6 +22,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh}
 #msg:empty{display:none}
 aside{background:#fff;padding:24px;display:grid;gap:26px;align-content:start}
 h1{font:600 32px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
+.kop{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}.kop a{color:var(--accent)}
 .home{font:600 22px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--accent);text-decoration:none;justify-self:start;padding:4px 0}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
 legend{font-weight:500;font-size:17px;padding:0;margin-bottom:10px}
@@ -65,7 +66,7 @@ small,.note{font-size:14px;color:var(--soft);margin:0}
   <p id="msg" aria-live="polite"></p>
 </section>
 <aside>
-  <a class="home" href="./">Zone2Studios</a>
+  <div class="kop"><a class="home" href="./">Zone2Studios</a><a href="account.html">Mijn bestellingen</a></div>
   <h1>Maak je routeposter</h1>
   <fieldset>
     <legend>Route</legend>
@@ -311,7 +312,9 @@ async function render(progress){
   drawText(ctx,l);
   const blob=await new Promise(r=>out.toBlob(r,'image/png'));
   if(!blob)throw Error('Dit formaat is te groot voor deze browser. Gebruik Chrome op een computer.');
-  return{blob:await withDpi(blob),w:out.width,h:out.height};
+  const klein=document.createElement('canvas'),f=320/Math.max(out.width,out.height);klein.width=out.width*f;klein.height=out.height*f;
+  const kc=klein.getContext('2d');kc.imageSmoothingQuality='high';kc.drawImage(out,0,0,klein.width,klein.height);
+  return{blob:await withDpi(blob),voorbeeld:klein.toDataURL('image/jpeg',.8),w:out.width,h:out.height};
 }
 /* Zet 300 dpi in het PNG-bestand, zodat de drukker de juiste maat ziet */
 async function withDpi(blob){
@@ -350,7 +353,7 @@ $('bestel').onsubmit=async e=>{
     const gegevens={soort:soort(),maat:v('size'),liggend:v('dir')==='l',afloop:$('bleed').checked,naam:v('naam'),email:v('email'),straat:v('straat'),postcode:v('postcode'),plaats:v('plaats'),akkoord:$('akkoord').checked};
     const r=await render((i,n)=>zeg(`Je poster wordt gemaakt: deel ${i+1} van ${n}`));
     zeg('Je poster wordt verstuurd');
-    const o=await api('bestelling',gegevens);
+    const o=await api('bestelling',{...gegevens,titel:v('title'),voorbeeld:r.voorbeeld});
     const u=await fetch(o.upload,{method:'PUT',headers:{'Content-Type':'image/png'},body:r.blob}).catch(()=>null);
     if(!u?.ok)throw Error('Het versturen van je poster lukte niet. Probeer het opnieuw.');
     zeg('Je gaat nu naar de betaalpagina');
@@ -362,6 +365,7 @@ $('bestel').onsubmit=async e=>{
 /* Komt de klant met de terugknop terug van de betaalpagina, dan moet alles weer werken */
 addEventListener('pageshow',e=>{if(e.persisted){document.querySelector('main').inert=false;bezig=false;$('saveinfo').textContent='';toonBestelling()}});
 $('size').addEventListener('input',toonBestelling);
+api('account?kort').then(a=>{if(a.ingelogd&&!$('email').value)$('email').value=a.email},()=>{});
 api('winkel').then(w=>{winkel=w;toonBestelling()},()=>toonBestelling());
 
 /* ---------- Bediening ---------- */
