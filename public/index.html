@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zone2Studios | Posters van je eigen route</title>
-<meta name="description" content="Maak een poster van je hardloop-, fiets- of wandelroute. Upload je GPX-bestand, kies een stijl en bewaar een drukbestand op 300 dpi.">
+<meta name="description" content="Maak een poster van je hardloop-, fiets- of wandelroute. Upload je GPX-bestand, kies een stijl en bestel hem als print of digitaal bestand.">
 <meta name="theme-color" content="#1D49C6">
 <link rel="icon" href="beeld/icoon.svg">
 <link rel="preload" as="image" href="beeld/kaart.webp">
@@ -44,7 +44,7 @@ h1{font-size:clamp(52px,7.4vw,124px);line-height:.94}
 figure{margin:0}
 figure img{display:block;width:100%;height:auto;aspect-ratio:3/4;box-shadow:0 1px 2px #101f5240,0 22px 36px -14px #101f5273}
 figcaption{margin-top:22px}
-figcaption b{font-weight:500}
+figcaption b,.maten b{font-weight:500}
 .klein{font-size:15px;margin-top:36px}
 
 .stappen{background:var(--pink);padding:clamp(72px,9vw,128px) var(--pad)}
@@ -123,7 +123,7 @@ footer{margin-top:clamp(72px,9vw,128px);display:flex;flex-wrap:wrap;justify-cont
   <ol>
     <li><h3>Upload je route</h3><p>Kies het GPX-bestand van je horloge of app. Afstand en, als ze in het bestand staan, tijd en hoogtemeters vullen we voor je in.</p></li>
     <li><h3>Maak hem van jou</h3><p>Kies een stijl, schuif de kaart op zijn plek en zet je eigen titel eronder. Je ziet elke wijziging meteen.</p></li>
-    <li><h3>Bewaar en laat drukken</h3><p>Je krijgt een drukbestand op 300 dpi. Daarmee kun je terecht bij een drukker naar keuze.</p></li>
+    <li><h3>Bestel je poster</h3><p>Laat hem gedrukt thuisbezorgen, of download het bestand en laat hem zelf drukken.</p></li>
   </ol>
   <div class="gpx">
     <h3>Waar vind je je GPX-bestand?</h3>
@@ -135,15 +135,15 @@ footer{margin-top:clamp(72px,9vw,128px);display:flex;flex-wrap:wrap;justify-cont
 
 <section class="maten">
   <div>
-    <h2>Drie maten, staand of liggend</h2>
+    <h2>Twee maten, staand of liggend</h2>
     <ul>
-      <li>PNG op 300 dpi, scherp tot en met 50 × 70 cm</li>
-      <li>Met 3 mm afloop als je drukker daarom vraagt</li>
+      <li><b>Print</b><span data-prijs="print"></span><br>Op mat papier van 200 grams, thuisbezorgd in Nederland</li>
+      <li><b>Digitaal bestand</b><span data-prijs="digitaal"></span><br>PNG op 300 dpi, met 3 mm afloop als je drukker daarom vraagt</li>
       <li>Je GPX-bestand blijft op je eigen apparaat</li>
     </ul>
   </div>
-  <div class="schaal" role="img" aria-label="De maten 30 bij 40, A3 en 50 bij 70 centimeter naast elkaar op schaal">
-    <div style="width:25.1%;aspect-ratio:300/400">30 × 40 cm</div><div style="width:24.9%;aspect-ratio:297/420">A3</div><div style="width:42%;aspect-ratio:500/700">50 × 70 cm</div>
+  <div class="schaal" role="img" aria-label="De maten 30 bij 40 en 50 bij 70 centimeter naast elkaar op schaal">
+    <div style="width:33%;aspect-ratio:300/400">30 × 40 cm</div><div style="width:55%;aspect-ratio:500/700">50 × 70 cm</div>
   </div>
 </section>
 </main>
@@ -156,6 +156,8 @@ footer{margin-top:clamp(72px,9vw,128px);display:flex;flex-wrap:wrap;justify-cont
 <script>
 /* Smal scherm: de kaart centreert op de route. Breed scherm: de hele kaart, zodat de route niet wordt afgesneden. */
 {const q=matchMedia('(max-width:760px)'),k=document.querySelector('.kaart'),zet=()=>k.setAttribute('viewBox',q.matches?'332 0 2068 1200':'0 0 2400 1200');zet();q.addEventListener('change',zet)}
+/* De prijzen komen uit dezelfde bron als de kassa */
+fetch('/api/winkel').then(r=>r.json()).then(w=>{const e=n=>n.toLocaleString('nl-NL',{style:'currency',currency:'EUR'});for(const p of document.querySelectorAll('[data-prijs]')){const v=Object.values(w.maten).map(m=>m[p.dataset.prijs]),l=Math.min(...v);p.textContent=(l<Math.max(...v)?' vanaf ':' ')+e(l)+(p.dataset.prijs==='print'?', inclusief verzending':'')}}).catch(()=>{});
 </script>
 </body>
 </html>

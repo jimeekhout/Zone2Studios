@@ -26,7 +26,7 @@ h1{font:600 32px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
 legend{font-weight:500;font-size:17px;padding:0;margin-bottom:10px}
 label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
-input:not([type=checkbox],[type=range],[type=color],[type=file]),select{font:16px Barlow,sans-serif;color:var(--ink);height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select{font:16px Barlow,sans-serif;color:var(--ink);height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .chk{display:flex;align-items:center;gap:10px;min-height:32px;font-size:16px;color:var(--ink)}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);margin:0}
@@ -42,6 +42,15 @@ input[type=color]{width:100%;height:44px;padding:4px;border:1px solid var(--line
 .styles svg{display:block;width:100%;height:56px;border-radius:4px;margin-bottom:6px}
 .btn{font:500 17px Barlow,sans-serif;height:50px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
 .btn[disabled]{background:var(--soft);cursor:progress}
+form{display:grid;gap:22px;border-top:1px solid var(--line);padding-top:26px}
+h2{font:600 26px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
+[hidden]{display:none!important}
+.keus>label:not(.chk){display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--soft)}
+.keus>label:has(:checked):not(.chk){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.keus b{display:block;font-weight:500;font-size:17px;color:var(--ink)}
+input[type=radio]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+form>.chk{align-items:start;font-size:15px}form>.chk input{flex:none;margin-top:1px}
+.test{margin:0;padding:10px 12px;background:#FFE3EA;border-radius:6px;font-size:15px}
 .link{font:500 15px Barlow,sans-serif;justify-self:start;border:0;background:none;color:var(--accent);padding:8px 0;cursor:pointer;text-decoration:underline}
 :focus-visible{outline:3px solid #2B6CB0;outline-offset:2px}
 small,.note{font-size:14px;color:var(--soft);margin:0}
@@ -95,14 +104,36 @@ small,.note{font-size:14px;color:var(--soft);margin:0}
   <fieldset>
     <legend>Formaat</legend>
     <div class="two">
-      <label>Maat<select id="size"><option value="300x400">30 × 40 cm</option><option value="297x420">A3</option><option value="500x700">50 × 70 cm</option></select></label>
+      <label>Maat<select id="size"><option value="300x400">30 × 40 cm</option><option value="500x700">50 × 70 cm</option></select></label>
       <label>Richting<select id="dir"><option value="p">Staand</option><option value="l">Liggend</option></select></label>
     </div>
-    <label class="chk"><input id="bleed" type="checkbox">3 mm afloop rondom voor de drukker</label>
-    <button id="save" class="btn" type="button">Drukbestand opslaan (PNG, 300 dpi)</button>
-    <p id="saveinfo" class="note" aria-live="polite"></p>
   </fieldset>
-  <small>Kaart: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data van <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Je GPX-bestand blijft op je eigen computer. De kaartserver ziet wel welk gebied je bekijkt.</small>
+  <form id="bestel">
+    <h2>Bestellen</h2>
+    <p id="test" class="test" hidden>Testmodus: er wordt niets afgeschreven en niets gedrukt.</p>
+    <fieldset class="keus">
+      <legend>Hoe wil je hem hebben?</legend>
+      <label><input type="radio" name="soort" value="print" checked><span><b>Print</b>Thuisbezorgd in Nederland, verzending inbegrepen</span><b id="p-print"></b></label>
+      <label><input type="radio" name="soort" value="digitaal"><span><b>Digitaal bestand</b>PNG op 300 dpi, om zelf te laten drukken</span><b id="p-digitaal"></b></label>
+      <label class="chk" id="afloopvak" hidden><input id="bleed" type="checkbox">Met 3 mm afloop, als je drukker daarom vraagt</label>
+    </fieldset>
+    <fieldset>
+      <legend>Je gegevens</legend>
+      <label>Naam<input id="naam" autocomplete="name" maxlength="100" required></label>
+      <label>E-mailadres<input id="email" type="email" autocomplete="email" maxlength="200" required></label>
+    </fieldset>
+    <fieldset id="adres">
+      <label>Straat en huisnummer<input id="straat" autocomplete="street-address" maxlength="100" pattern=".*[0-9].*" title="Vul ook je huisnummer in" required></label>
+      <div class="two">
+        <label>Postcode<input id="postcode" autocomplete="postal-code" maxlength="8" pattern="\s*[0-9]{4}\s?[A-Za-z]{2}\s*" title="Bijvoorbeeld 1234 AB" required></label>
+        <label>Plaats<input id="plaats" autocomplete="address-level2" maxlength="80" required></label>
+      </div>
+    </fieldset>
+    <label class="chk"><input id="akkoord" type="checkbox" required><span id="akkoordtekst"></span></label>
+    <button id="save" class="btn" type="submit" disabled>Bestellen en betalen</button>
+    <p id="saveinfo" class="note" aria-live="polite"></p>
+  </form>
+  <small>Kaart: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data van <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Je GPX-bestand blijft op je eigen computer. De kaartserver ziet wel welk gebied je bekijkt, en bij een bestelling sturen we de afbeelding van je poster mee.</small>
 </aside>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
@@ -119,7 +150,7 @@ const STYLES={
 /* Alles op de poster is getekend in eenheden waarbij de korte zijde 1800 is */
 const SHORT=1800,M=90,DPI=300;
 const $=i=>document.getElementById(i);
-let look='Papier',track=null,map,k=1,fileName='route';
+let look='Papier',track=null,map,k=1;
 
 /* ---------- GPX ---------- */
 const rad=d=>d*Math.PI/180;
@@ -164,7 +195,6 @@ async function openFile(f){
   const info=$('fileinfo');info.className='note';
   try{
     const t=parseGpx(await f.text());useTrack(t);
-    fileName=f.name.replace(/\.gpx$/i,'');
     info.textContent=`${f.name} geladen.${t.secs?' De tijd is van start tot finish, met pauzes erbij.':' Er staan geen tijden in, vul die zelf in.'}`;
     refresh();fit();
   }catch(e){info.className='note err';info.textContent=e.message}
@@ -291,18 +321,47 @@ async function withDpi(blob){
   v.setUint32(17,~crc>>>0);
   return new Blob([blob.slice(0,33),d,blob.slice(33)],{type:'image/png'});
 }
-$('save').onclick=async()=>{
-  const b=$('save'),info=$('saveinfo');
-  if(!map){info.className='note err';info.textContent='Opslaan kan pas als de kaart zichtbaar is.';return}
-  b.disabled=true;info.className='note';
-  try{
-    const r=await render((i,n)=>info.textContent=`Kaart tekenen: deel ${i+1} van ${n}`);
-    const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);
-    a.download=`${fileName}-${$('size').value}-${$('dir').value==='l'?'liggend':'staand'}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    info.textContent=`Opgeslagen: ${r.w} × ${r.h} pixels, ${nl(r.blob.size/1e6,1)} MB.`;
-  }catch(e){info.className='note err';info.textContent=e.message}
-  b.disabled=false;
+/* ---------- Bestellen ---------- */
+let winkel=null,bezig=false;
+const euro=n=>n.toLocaleString('nl-NL',{style:'currency',currency:'EUR'}),soort=()=>document.querySelector('[name=soort]:checked').value;
+const api=async(pad,body)=>{
+  let r,d;try{r=await fetch('/api/'+pad,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});d=await r.json()}catch{throw Error('We kunnen de winkel niet bereiken. Controleer je internetverbinding.')}
+  if(!r.ok)throw Error(d.fout||(r.status===429?'Je hebt het te vaak geprobeerd. Wacht een minuut.':'Er ging iets mis. Probeer het zo opnieuw.'));return d;
 };
+function toonBestelling(){
+  const print=soort()==='print',m=winkel?.maten[$('size').value];
+  $('adres').hidden=!print;$('adres').disabled=!print;$('afloopvak').hidden=print;if(print)$('bleed').checked=false;
+  $('akkoordtekst').textContent=print?'Ik begrijp dat de poster speciaal voor mij wordt gemaakt en dat ik hem niet kan terugsturen, behalve als er iets mis mee is.':'Ik wil het bestand direct na betaling ontvangen en weet dat mijn bedenktijd daarmee vervalt.';
+  for(const s of['print','digitaal'])$('p-'+s).textContent=m?euro(m[s]):'';
+  const open=!!(winkel?.modus&&m);
+  if(!bezig){$('save').disabled=!open;$('save').textContent=open?`Bestellen en betalen, ${euro(m[soort()])}`:'Bestellen is nog niet open'}
+  $('test').hidden=winkel?.modus!=='test';
+}
+for(const r of document.getElementsByName('soort'))r.onchange=()=>{$('akkoord').checked=false;toonBestelling()};
+$('bestel').onsubmit=async e=>{
+  e.preventDefault();if(bezig)return;
+  const b=$('save'),info=$('saveinfo'),v=i=>$(i).value,zeg=t=>{info.className='note';info.textContent=t};
+  if(!map){info.className='note err';info.textContent='Bestellen kan pas als de kaart zichtbaar is.';return}
+  bezig=true;b.disabled=true;b.textContent='Even geduld';
+  /* Tijdens het maken mag het ontwerp niet meer veranderen, anders klopt de print niet met de bestelling */
+  document.querySelector('main').inert=true;document.activeElement?.blur();
+  try{
+    const gegevens={soort:soort(),maat:v('size'),liggend:v('dir')==='l',afloop:$('bleed').checked,naam:v('naam'),email:v('email'),straat:v('straat'),postcode:v('postcode'),plaats:v('plaats'),akkoord:$('akkoord').checked};
+    const r=await render((i,n)=>zeg(`Je poster wordt gemaakt: deel ${i+1} van ${n}`));
+    zeg('Je poster wordt verstuurd');
+    const o=await api('bestelling',gegevens);
+    const u=await fetch(o.upload,{method:'PUT',headers:{'Content-Type':'image/png'},body:r.blob}).catch(()=>null);
+    if(!u?.ok)throw Error('Het versturen van je poster lukte niet. Probeer het opnieuw.');
+    zeg('Je gaat nu naar de betaalpagina');
+    location.href=(await api('betalen',{id:o.id,token:o.token})).betaallink;
+  }catch(e){
+    document.querySelector('main').inert=false;bezig=false;toonBestelling();info.className='note err';info.textContent=e.message;
+  }
+};
+/* Komt de klant met de terugknop terug van de betaalpagina, dan moet alles weer werken */
+addEventListener('pageshow',e=>{if(e.persisted){document.querySelector('main').inert=false;bezig=false;$('saveinfo').textContent='';toonBestelling()}});
+$('size').addEventListener('input',toonBestelling);
+api('winkel').then(w=>{winkel=w;toonBestelling()},()=>toonBestelling());
 
 /* ---------- Bediening ---------- */
 $('styles').innerHTML=Object.entries(STYLES).map(([n,c])=>`<button type="button" aria-pressed="${n===look}" data-n="${n}"><svg viewBox="0 0 90 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="90" height="56" fill="${c.land}"/><path d="M-5 44Q30 20 95 36" fill="none" stroke="${c.water}" stroke-width="13"/><path d="M20-5V60M62-5V60M-5 16H95" stroke="${c.big}" stroke-width="3"/><path d="M12 46L20 16H62L74 48" fill="none" stroke="${c.route}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>${n}</button>`).join('');

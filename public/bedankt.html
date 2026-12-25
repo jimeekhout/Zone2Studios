@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Je bestelling | Zone2Studios</title>
+<link rel="icon" href="beeld/icoon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6.0.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6.0.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@6.0.0/600.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:#1D49C6;color:#fff;font:20px/1.5 Barlow,system-ui,sans-serif;padding:24px clamp(20px,5vw,72px);display:flex;flex-direction:column}
+.logo{font:600 30px/1 "Barlow Condensed",Barlow,sans-serif;color:inherit;text-decoration:none}
+main{margin:auto 0;padding:48px 0;max-width:720px}
+h1{font:600 clamp(44px,8vw,88px)/.98 "Barlow Condensed",Barlow,sans-serif;margin:0 0 20px;text-wrap:balance}
+p{margin:0 0 14px}
+.go{font:500 20px Barlow,sans-serif;display:inline-flex;align-items:center;min-height:56px;padding:0 28px;margin-top:14px;border:0;border-radius:4px;background:#FFB8CC;color:#101F52;text-decoration:none;cursor:pointer}
+.go:hover{background:#fff}.go[disabled]{opacity:.6}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a class="logo" href="./">Zone2Studios</a>
+<main aria-live="polite">
+  <h1 id="kop">We controleren je betaling</h1>
+  <p id="tekst">Dit duurt meestal een paar seconden.</p>
+  <p id="info"></p>
+  <a id="knop" class="go" hidden></a>
+  <button id="opnieuw" class="go" type="button" hidden>Opnieuw betalen</button>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search),id=q.get('b'),token=q.get('t');let keer=0;
+const toon=(kop,tekst,info='')=>{$('kop').textContent=kop;$('tekst').textContent=tekst;$('info').textContent=info};
+const knop=(tekst,link)=>{$('knop').textContent=tekst;$('knop').href=link;$('knop').hidden=false};
+async function kijk(){
+  let r,b;try{r=await fetch(`/api/status?b=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`);b=await r.json()}catch{b=null}
+  if(r?.status===404){toon('We vinden deze bestelling niet','Controleer of je de hele link hebt geopend.');return knop('Naar de editor','maken.html')}
+  if(b?.status==='betaald'){
+    const info=`Bestelling ${b.nummer}, ${b.maat}, ${b.bedrag.toLocaleString('nl-NL',{style:'currency',currency:'EUR'})}`+(b.test?'. Dit was een test: er is niets afgeschreven en er wordt niets gedrukt.':'');
+    if(b.soort==='print')return toon('Je poster is besteld','Hij wordt speciaal voor jou gedrukt en daarna thuisbezorgd.',info);
+    if(!b.download)return toon('Je bestand is verlopen','De bewaartijd van dit bestand is voorbij.',info);
+    toon('Je bestand staat klaar','Bewaar deze pagina als je het later nog eens wilt downloaden. Dat kan 30 dagen lang.',info);return knop('Download je poster',b.download);
+  }
+  if(b?.status==='geannuleerd'||b?.status==='nieuw'){toon('Je hebt nog niet betaald','Je poster is bewaard, dus je kunt het meteen opnieuw proberen.');$('opnieuw').hidden=false;return}
+  if(++keer<20)return setTimeout(kijk,3000);
+  toon('Je betaling is nog niet binnen','Heb je wel betaald? Vernieuw deze pagina dan over een paar minuten.');
+}
+$('opnieuw').onclick=async()=>{
+  $('opnieuw').disabled=true;
+  try{const r=await fetch('/api/betalen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,token})}),d=await r.json();if(!r.ok)throw Error(d.fout);location.href=d.betaallink}
+  catch(e){$('info').textContent=e.message||'Dat lukte niet. Probeer het zo opnieuw.';$('opnieuw').disabled=false}
+};
+kijk();
+}
+</script>
+</body>
+</html>
